@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vertex Capital :: Live Markets</title>
+    <style>
+        /* --- Modern CSS Variables --- */
+        :root {
+            --bg-base: #121212;
+            --bg-surface: #1E1E1E;
+            --bg-card: #252525;
+            --primary-orange: #FF7F32;
+            --primary-orange-hover: #FF8C00;
+            --text-main: #EEEEEE;
+            --text-muted: #AAAAAA;
+            --stock-up: #4ade80; /* Green */
+            --stock-down: #f87171; /* Red */
+            --transition-fast: 0.2s ease;
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+        }
+
+        /* --- Global Reset & Typography --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-base); 
+            color: var(--text-main); 
+            line-height: 1.6;
+        }
+        
+        a { text-decoration: none; color: inherit; transition: color var(--transition-fast); }
+
+        /* --- Main Layout --- */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* --- Header / Navigation --- */
+        header {
+            background-color: var(--bg-surface);
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary-orange);
+            box-shadow: var(--shadow-md);
+            position: sticky; top: 0; z-index: 100;
+        }
+
+        .brand {
+            font-size: 1.5rem; font-weight: 800;
+            color: var(--primary-orange);
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .brand-dot { height: 12px; width: 12px; background: var(--primary-orange); border-radius: 50%; }
+
+        nav ul { display: flex; list-style: none; gap: 2rem; }
+        nav a { font-weight: 500; font-size: 0.95rem; }
+        nav a:hover, nav a.active { color: var(--primary-orange); }
+
+        /* --- Content Container --- */
+        main { flex-grow: 1; padding: 2rem 5%; max-width: 1400px; margin: 0 auto; width: 100%; }
+
+        /* Page Display State */
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.4s ease; }
+
+        /* --- Home Page (Welcome) Styling --- */
+        #home-page { text-align: center; padding: 4rem 0; }
+        #home-page h1 { font-size: 3.5rem; font-weight: 900; line-height: 1.2; margin-bottom: 1.5rem; }
+        #home-page .accent { color: var(--primary-orange); }
+        #home-page p { color: var(--text-muted); font-size: 1.2rem; max-width: 600px; margin: 0 auto 3rem auto; }
+        
+        .btn-primary {
+            display: inline-block;
+            background-color: var(--primary-orange);
+            color: #000; font-weight: bold; padding: 12px 30px;
+            border-radius: 5px; cursor: pointer; transition: background var(--transition-fast);
+        }
+        .btn-primary:hover { background-color: var(--primary-orange-hover); }
+
+        /* --- Portfolio Page Styling --- */
+        #portfolio-page h2 { font-size: 2rem; margin-bottom: 1.5rem; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        /* Modern Stock Card */
+        .card {
+            background-color: var(--bg-card);
+            border-radius: 8px;
+            padding: 1.5rem;
+            border: 1px solid transparent;
+            transition: transform var(--transition-fast), border-color var(--transition-fast);
+            cursor: pointer; position: relative; overflow: hidden;
+            box-shadow: var(--shadow-md);
+        }
+        .card:hover { transform: translateY(-5px); border-color: var(--primary-orange); }
+        
+        /* Orange glow effect on card hover */
+        .card::after {
+            content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+            height: 3px; background: var(--primary-orange);
+            transform: scaleX(0); transition: transform var(--transition-fast);
+        }
+        .card:hover::after { transform: scaleX(1); }
+
+        .card-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem; }
+        .ticker-symbol { font-size: 1.4rem; font-weight: 800; }
+        .ticker-name { color: var(--text-muted); font-size: 0.85rem; }
+
+        .card-body { text-align: right; }
+        .price-display { font-size: 2.2rem; font-weight: 700; }
+        
+        .change-pill {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 0.9rem; font-weight: 600; padding: 2px 8px; border-radius: 4px;
+        }
+
+        /* --- Dynamic Classes for Live Data --- */
+        .positive { color: var(--stock-up); }
+        .positive-bg { background-color: rgba(74, 222, 128, 0.15); color: var(--stock-up); }
+        
+        .negative { color: var(--stock-down); }
+        .negative-bg { background-color: rgba(248, 113, 113, 0.15); color: var(--stock-down); }
+        
+        .price-flash-up { animation: flashUp 0.6s ease; }
+        .price-flash-down { animation: flashDown 0.6s ease; }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes flashUp { 0% { background: rgba(74, 222, 128, 0.3); } 100% { background: transparent; } }
+        @keyframes flashDown { 0% { background: rgba(248, 113, 113, 0.3); } 100% { background: transparent; } }
+
+        /* Responsive Mobile Tweak */
+        @media (max-width: 600px) { header { flex-direction: column; gap: 1rem; } nav ul { gap: 1rem; } #home-page h1 { font-size: 2.5rem; } }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- --- Modern Header --- -->
+        <header>
+            <div class="brand">
+                <div class="brand-dot"></div>
+                Nolan <span style="font-weight: 300;">Capital</span>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="#" id="nav-home" class="active">Home</a></li>
+                    <!-- Users click here to go to their portfolio view -->
+                    <li><a href="#" id="nav-portfolio">Live Portfolio</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <!-- --- Main Content Area (Dynamic Sections) --- -->
+        <main>
+            <!-- Home Page (Default View) -->
+            <section id="home-page" class="page active">
+                <h1>The Future of <span class="accent">Real-Time</span> Asset Tracking.</h1>
+                <p>Welcome, Investor. Monitor, analyze, and optimize your portfolio with ultra-low latency market data delivered straight from our simulated ingestion pipeline.</p>
+                <!-- Users click here to also go to portfolio view -->
+                <button class="btn-primary" onclick="navigateTo('portfolio')">Launch Live Dashboard →</button>
+            </section>
+
+            <!-- Portfolio Page (Live View - hidden initially) -->
+            <section id="portfolio-page" class="page">
+                <h2>My Holdings</h2>
+                <div id="portfolio-grid" class="grid">
+                    <p>Connecting to data stream...</p>
+                    <!-- JavaScript will inject cards here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // --- Navigation Logic (Simulating multiple pages) ---
+        function navigateTo(pageId) {
+            // Update Active Page Display
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId + '-page').classList.add('active');
+
+            // Update Active Nav Link
+            document.querySelectorAll('nav a').forEach(link => link.classList.remove('active'));
+            document.getElementById('nav-' + pageId).classList.add('active');
+        }
+
+        // Setup Navigation Event Listeners
+        document.getElementById('nav-home').addEventListener('click', (e) => { e.preventDefault(); navigateTo('home'); });
+        document.getElementById('nav-portfolio').addEventListener('click', (e) => { e.preventDefault(); navigateTo('portfolio'); });
+
+        // --- WebSocket & Live Data Logic ---
+        
+        const grid = document.getElementById('portfolio-grid');
+        const prevPrices = {}; // Stores previous prices to calculate direction/flash
+
+        // Establish WebSocket Connection (Dynamic address)
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const ws = new WebSocket(`${protocol}//${window.location.host}/ws/market`);
+
+        // Mock asset names dictionary
+        const assetNames = {
+            "BCE": "Bell Canada Ent.", "TD": "Toronto-Dominion Bank", "IBM": "Intl Business Machines",
+            "AAPL": "Apple Inc.", "MSFT": "Microsoft Corp.", "TSLA": "Tesla, Inc."
+        };
+
+        // Handle Incoming Data Ticks
+        ws.onmessage = function(event) {
+            const message = JSON.parse(event.data);
+            const marketData = message.data;
+
+            // Optional: If we are not currently viewing the portfolio, don't waste CPU rendering it
+            if (!document.getElementById('portfolio-page').classList.contains('active')) return;
+
+            grid.innerHTML = ''; // Clear grid
+
+            for (const [ticker, price] of Object.entries(marketData)) {
+                // Determine directionality
+                const prevPrice = prevPrices[ticker] || price;
+                const change = price - prevPrice;
+                const isUp = price >= prevPrice;
+                
+                const colorClass = isUp ? 'positive' : 'negative';
+                const pillClass = isUp ? 'positive-bg' : 'negative-bg';
+                const flashClass = isUp ? 'price-flash-up' : 'price-flash-down';
+                const arrow = isUp ? '▲' : '▼';
+
+                // Create Modern Card HTML
+                const card = document.createElement('div');
+                card.className = `card ${flashClass}`; // Apply animation flash on update
+                
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div>
+                            <div class="ticker-symbol">${ticker}</div>
+                            <div class="ticker-name">${assetNames[ticker] || 'Equity'}</div>
+                        </div>
+                        <div class="change-pill ${pillClass}">
+                            ${arrow} ${Math.abs(change).toFixed(2)}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="price-display ${colorClass}">
+                            $${price.toFixed(2)}
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+
+                // Update previous price for the next tick
+                prevPrices[ticker] = price;
+            }
+        };
+
+        // Log connectivity status
+        ws.onopen = () => console.log("VERTEX MARKET DATA: Stream Connected");
+        ws.onclose = () => console.log("VERTEX MARKET DATA: Stream Closed");
+    </script>
+</body>
+</html>
